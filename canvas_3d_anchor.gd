@@ -17,6 +17,12 @@ const spatial_canvas_const = preload("canvas_plane.gd")
 var canvas_item: CanvasItem = null
 var spatial_canvas: spatial_canvas_const = null
 
+var cached_aabb: AABB
+
+
+func get_aabb():
+	return cached_aabb
+
 
 func set_canvas_item_node_path(p_nodepath: NodePath) -> void:
 	canvas_item_node_path = p_nodepath
@@ -38,13 +44,19 @@ func update_transform() -> void:
 		var origin: Vector2 = Vector2(ci_gt.origin.x, 1.0 - ci_gt.origin.y) - Vector2(canvas_size.x, 1.0 - canvas_size.y) * Vector2(spatial_canvas.canvas_anchor_x, spatial_canvas.canvas_anchor_y)
 
 		transform = (Transform3D().translated_local(Vector3(origin.x, origin.y, 0.0) * canvas_scale) * Transform3D(ci_gi_3d.basis.inverse(), Vector3()))
+		var vp_size := canvas_item.get_viewport_rect().size
+		var size_vec3 := Vector3(vp_size.x * canvas_scale, vp_size.y * canvas_scale, 0)
+		cached_aabb = AABB(-0.5 * size_vec3, size_vec3)
 
 		var control_item = canvas_item as Control
 		if control_item != null:
-			var ci_size: Vector2 = control_item.get_size()
+			var ci_size: Vector2 = control_item.get_size() - Vector2(2,2)
 			var rect_offset := Vector2(ci_size.x, ci_size.y) * Vector2(offset_ratio.x, -offset_ratio.y)
 
 			transform = (transform.translated_local(Vector3(rect_offset.x * canvas_scale, rect_offset.y * canvas_scale, z_offset * 0.1)))
+			# print(" 2d " + str(ci_gt.origin) + " : T " + str(transform.origin) + " Q " + str(transform.basis.get_rotation_quaternion()) + " S " + str(transform.basis.get_scale()))
+			size_vec3 = Vector3(ci_size.x * canvas_scale, ci_size.y * canvas_scale, 0)
+			cached_aabb = AABB(-0.5 * size_vec3, size_vec3)
 
 
 func _process(_delta):
